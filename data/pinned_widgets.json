@@ -1,0 +1,26 @@
+[
+  {
+    "id": "starter-country-rev",
+    "title": "Revenue by Country",
+    "question": "Show total revenue and order count by customer country",
+    "sql": "SELECT c.country, COUNT(o.order_id) AS orders, ROUND(SUM(o.total_amount), 2) AS revenue FROM customers c JOIN orders o ON c.customer_id = o.customer_id WHERE o.status NOT IN ('Cancelled', 'Refunded') GROUP BY c.country ORDER BY revenue DESC",
+    "chart_type": "bar",
+    "x": "country",
+    "y": [
+      "revenue"
+    ],
+    "created_at": "2026-12-10T20:52:48"
+  },
+  {
+    "id": "starter-top-products",
+    "title": "Top 6 Products by Revenue",
+    "question": "Top 6 products by total revenue and units sold",
+    "sql": "SELECT p.product_name, p.category, SUM(oi.quantity) AS units_sold, ROUND(SUM(oi.line_total), 2) AS revenue FROM order_items oi JOIN products p ON oi.product_id = p.product_id JOIN orders o ON oi.order_id = o.order_id WHERE o.status NOT IN ('Cancelled', 'Refunded') GROUP BY p.product_id, p.product_name, p.category ORDER BY revenue DESC LIMIT 6",
+    "chart_type": "bar",
+    "x": "product_name",
+    "y": [
+      "revenue"
+    ],
+    "created_at": "2026-12-10T20:52:48"
+  }
+]

@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QueryPulse AI — Natural Language to SQL &amp; Live Dashboard</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Command Bar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button id="sidebarToggleBtn" class="icon-btn" title="Toggle Sidebar" aria-label="Toggle Sidebar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </button>
+        <div class="brand">
+          <div class="brand-logo">QP</div>
+          <div>
+            <div class="brand-name">QueryPulse AI</div>
+            <div class="brand-sub">LangChain &bull; MySQL &bull; Live JS Studio</div>
+          </div>
+        </div>
+
+        <nav class="mode-tabs" role="tablist">
+          <button class="mode-tab active" data-view="studio" role="tab" aria-selected="true">
+            <span class="tab-dot"></span> AI SQL Studio
+          </button>
+          <button class="mode-tab" data-view="dashboard" role="tab" aria-selected="false">
+            <span class="tab-dot live"></span> Live Dashboard
+          </button>
+        </nav>
+      </div>
+
+      <div class="topbar-right">
+        <button id="dbStatusBtn" class="pill-btn" title="Configure Database Connection">
+          <span class="status-dot ok"></span>
+          <span id="dbStatusLabel">Loading DB...</span>
+        </button>
+
+        <button id="llmConfigBtn" class="pill-btn" title="Configure LLM Provider">
+          <span class="badge-tag" id="llmProviderBadge">DEMO</span>
+          <span id="llmModelLabel">smart-schema-mapper</span>
+        </button>
+
+        <div class="refresh-group" title="Live Auto-Refresh Interval">
+          <span class="live-indicator" id="livePulse"></span>
+          <select id="autoRefreshSelect" class="compact-select" aria-label="Auto-refresh interval">
+            <option value="0">Auto: Off</option>
+            <option value="5000">Live: 5s</option>
+            <option value="15000" selected>Live: 15s</option>
+            <option value="30000">Live: 30s</option>
+          </select>
+          <button id="manualRefreshBtn" class="icon-btn" title="Refresh Live Data Now" aria-label="Refresh Now">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="23 4 23 10 17 10"></polyline>
+              <polyline points="1 20 1 14 7 14"></polyline>
+              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+            </svg>
+          </button>
+        </div>
+
+        <button id="themeToggleBtn" class="icon-btn" title="Toggle Light/Dark Theme" aria-label="Toggle Theme">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="workspace-body">
+      <!-- Left Sidebar: Schema Explorer + History -->
+      <aside class="sidebar" id="sidebar">
+        <div class="sidebar-tabs">
+          <button class="sidebar-tab active" data-side="schema">Schema</button>
+          <button class="sidebar-tab" data-side="history">History</button>
+        </div>
+
+        <div class="sidebar-panel active" id="sideSchemaPanel">
+          <div class="sidebar-search-wrap">
+            <input type="text" id="schemaSearchInput" class="input-sm" placeholder="Filter tables or columns..." />
+          </div>
+          <div id="schemaTree" class="schema-tree"></div>
+        </div>
+
+        <div class="sidebar-panel" id="sideHistoryPanel">
+          <div class="history-header">
+            <span class="muted-text">Recent Queries</span>
+            <button id="clearHistoryBtn" class="text-btn danger">Clear</button>
+          </div>
+          <div id="historyList" class="history-list"></div>
+        </div>
+      </aside>
+
+      <!-- Main Content -->
+      <main class="main-content">
+        <!-- VIEW 1: AI SQL STUDIO -->
+        <section id="studioView" class="view-section active">
+          <div class="prompt-card card">
+            <div class="prompt-header">
+              <div>
+                <h2>Ask your database in plain English</h2>
+                <p class="muted-text">Powered by LangChain SQLDatabase &amp; multi-provider LLMs with read-only SQL guardrails.</p>
+              </div>
+              <span class="shortcut-hint">Ctrl + Enter to generate</span>
+            </div>
+
+            <div class="prompt-input-row">
+              <textarea
+                id="questionInput"
+                rows="2"
+                placeholder="e.g. Show monthly revenue trend for 2026, or Top 10 products by profit margin..."
+              ></textarea>
+              <button id="generateBtn" class="primary-btn">
+                <span class="btn-label">Generate &amp; Run</span>
+              </button>
+            </div>
+
+            <div class="quick-prompts" id="quickPrompts">
+              <button class="chip-btn" data-q="Show monthly revenue trend and order count">Monthly revenue trend</button>
+              <button class="chip-btn" data-q="Top 10 products by revenue and gross profit">Top products &amp; profit</button>
+              <button class="chip-btn" data-q="Show revenue breakdown by customer segment">Revenue by segment</button>
+              <button class="chip-btn" data-q="Compare marketing campaign ROAS and spend">Campaign ROAS</button>
+              <button class="chip-btn" data-q="Show revenue by country">Revenue by country</button>
+              <button class="chip-btn" data-q="Summarize support tickets by category and priority">Support ticket SLA</button>
+            </div>
+          </div>
+
+          <div class="studio-grid">
+            <!-- Left: SQL Editor & AI Explanation -->
+            <div class="card sql-panel">
+              <div class="panel-header">
+                <div class="panel-title-group">
+                  <h3>Generated SQL</h3>
+                  <span id="dialectBadge" class="badge-tag subtle">SQLite</span>
+                  <span id="genModeBadge" class="badge-tag subtle">Ready</span>
+                </div>
+                <div class="panel-actions">
+                  <button id="formatSqlBtn" class="ghost-btn">Format</button>
+                  <button id="copySqlBtn" class="ghost-btn">Copy</button>
+                  <button id="runSqlBtn" class="accent-btn" title="Ctrl+Shift+Enter">Run SQL</button>
+                </div>
+              </div>
+
+              <div class="sql-editor-wrap">
+                <textarea
+                  id="sqlEditor"
+                  class="sql-editor"
+                  spellcheck="false"
+                  placeholder="-- Your generated SQL will appear here. You can edit and run any SELECT query..."
+                ></textarea>
+              </div>
+
+              <div id="explanationBox" class="explanation-box hidden">
+                <div class="explanation-title">AI Query Explanation</div>
+                <p id="explanationText"></p>
+                <div id="followUpsRow" class="followups-row"></div>
+              </div>
+
+              <div id="sqlErrorBox" class="error-box hidden"></div>
+            </div>
+
+            <!-- Right: Live Visualization & Interactive Data Table -->
+            <div class="card results-panel">
+              <div class="panel-header">
+                <div class="result-tabs">
+                  <button class="result-tab active" data-rtab="chart">Interactive Chart</button>
+                  <button class="result-tab" data-rtab="table">Data Grid</button>
+                </div>
+                <div class="result-meta">
+                  <span id="resultStats" class="muted-text">No query executed yet</span>
+                  <button id="pinWidgetBtn" class="ghost-btn hidden" title="Pin this chart to Live Dashboard">
+                    Pin to Dashboard
+                  </button>
+                </div>
+              </div>
+
+              <!-- Chart Tab -->
+              <div id="resultChartPane" class="result-pane active">
+                <div class="chart-toolbar">
+                  <label class="inline-field">
+                    <span>Type</span>
+                    <select id="chartTypeSelect" class="compact-select">
+                      <option value="bar">Bar</option>
+                      <option value="line">Line</option>
+                      <option value="area">Area</option>
+                      <option value="pie">Pie / Donut</option>
+                      <option value="scatter">Scatter</option>
+                    </select>
+                  </label>
+                  <label class="inline-field">
+                    <span>X-Axis</span>
+                    <select id="chartXSelect" class="compact-select"></select>
+                  </label>
+                  <label class="inline-field">
+                    <span>Y-Axis</span>
+                    <select id="chartYSelect" class="compact-select"></select>
+                  </label>
+                  <button id="exportChartBtn" class="ghost-btn">Export SVG</button>
+                </div>
+                <div id="studioChartContainer" class="chart-canvas-host">
+                  <div class="empty-state">Ask a question or run SQL to visualize results interactively.</div>
+                </div>
+              </div>
+
+              <!-- Table Tab -->
+              <div id="resultTablePane" class="result-pane">
+                <div class="table-toolbar">
+                  <input type="text" id="tableFilterInput" class="input-sm" placeholder="Filter rows..." />
+                  <div class="panel-actions">
+                    <button id="exportCsvBtn" class="ghost-btn">Export CSV</button>
+                    <button id="exportJsonBtn" class="ghost-btn">Export JSON</button>
+                  </div>
+                </div>
+                <div id="studioTableContainer" class="table-scroll-wrap">
+                  <div class="empty-state">Run a query to inspect tabular records.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 2: LIVE INTERACTIVE DASHBOARD -->
+        <section id="dashboardView" class="view-section">
+          <div class="dashboard-header-bar">
+            <div>
+              <h2>Live Interactive Analytics Dashboard</h2>
+              <p class="muted-text">
+                Real-time telemetry &amp; pinned AI SQL widgets &bull; Last updated:
+                <span id="dashboardTimestamp">--</span>
+              </p>
+            </div>
+            <div class="dashboard-filter-bar">
+              <span id="activeFilterBadge" class="filter-pill hidden">
+                Filter: <strong id="activeFilterText"></strong>
+                <button id="clearDashFilterBtn" class="text-btn">&times;</button>
+              </span>
+            </div>
+          </div>
+
+          <!-- KPI Cards -->
+          <div id="kpiGrid" class="kpi-grid"></div>
+
+          <!-- Main Interactive Charts -->
+          <div id="dashboardChartsGrid" class="dash-charts-grid">
+            <div class="card dash-card span-2">
+              <div class="panel-header">
+                <h3>Monthly Revenue &amp; Order Volume</h3>
+                <span class="badge-tag subtle">Live Trend</span>
+              </div>
+              <div id="dashMonthlyChart" class="chart-host-md"></div>
+            </div>
+
+            <div class="card dash-card">
+              <div class="panel-header">
+                <h3>Revenue by Product Category</h3>
+                <span class="muted-text small">Click bar to inspect</span>
+              </div>
+              <div id="dashCategoryChart" class="chart-host-md"></div>
+            </div>
+
+            <div class="card dash-card">
+              <div class="panel-header">
+                <h3>Sales Channel Breakdown</h3>
+                <span class="badge-tag subtle">Share</span>
+              </div>
+              <div id="dashChannelChart" class="chart-host-md"></div>
+            </div>
+
+            <div class="card dash-card">
+              <div class="panel-header">
+                <h3>Order Fulfillment Status</h3>
+                <span class="badge-tag subtle">Orders</span>
+              </div>
+              <div id="dashStatusChart" class="chart-host-md"></div>
+            </div>
+
+            <div class="card dash-card">
+              <div class="panel-header">
+                <h3>Marketing Campaign ROAS</h3>
+                <span class="badge-tag subtle">Attribution</span>
+              </div>
+              <div id="dashCampaignChart" class="chart-host-md"></div>
+            </div>
+          </div>
+
+          <!-- Pinned AI Query Widgets -->
+          <div class="pinned-section">
+            <div class="section-head">
+              <div>
+                <h3>Pinned AI Query Widgets</h3>
+                <p class="muted-text">Queries pinned from the AI SQL Studio automatically refresh here.</p>
+              </div>
+            </div>
+            <div id="pinnedWidgetsGrid" class="pinned-grid"></div>
+          </div>
+
+          <!-- Live Recent Orders & Top Customers -->
+          <div class="dash-tables-grid">
+            <div class="card dash-card">
+              <div class="panel-header">
+                <h3>Top Customers by Spend</h3>
+              </div>
+              <div id="dashTopCustomersTable" class="table-scroll-wrap compact"></div>
+            </div>
+            <div class="card dash-card">
+              <div class="panel-header">
+                <h3>Recent Orders Stream</h3>
+              </div>
+              <div id="dashRecentOrdersTable" class="table-scroll-wrap compact"></div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Database Connection Modal -->
+  <div id="dbModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Database Connection</h3>
+        <button class="icon-btn modal-close" data-close="dbModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="radio-tabs">
+          <label class="radio-pill">
+            <input type="radio" name="dbType" value="demo" checked />
+            <span>Built-in Demo DB (SQLite)</span>
+          </label>
+          <label class="radio-pill">
+            <input type="radio" name="dbType" value="mysql" />
+            <span>MySQL Server</span>
+          </label>
+        </div>
+
+        <div id="mysqlFields" class="form-grid hidden">
+          <label>Host <input type="text" id="mysqlHost" value="localhost" /></label>
+          <label>Port <input type="number" id="mysqlPort" value="3306" /></label>
+          <label>Username <input type="text" id="mysqlUser" value="root" /></label>
+          <label>Password <input type="password" id="mysqlPassword" placeholder="MySQL password" /></label>
+          <label class="span-2">Database Name <input type="text" id="mysqlDatabase" value="ecommerce_analytics" /></label>
+          <p class="muted-text span-2 small">
+            Tip: Run <code>mysql -u root -p &lt; mysql_seed.sql</code> to create the sample MySQL schema, or connect to any existing MySQL database.
+          </p>
+        </div>
+
+        <div id="dbModalError" class="error-box hidden"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="ghost-btn modal-close" data-close="dbModal">Cancel</button>
+        <button id="saveDbBtn" class="primary-btn">Connect</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LLM Provider Modal -->
+  <div id="llmModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>LangChain LLM Configuration</h3>
+        <button class="icon-btn modal-close" data-close="llmModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <label class="span-2">
+            Provider
+            <select id="llmProviderSelect">
+              <option value="demo">Demo Smart Engine (No API Key)</option>
+              <option value="openai">OpenAI (LangChain)</option>
+              <option value="google">Google Gemini (LangChain)</option>
+              <option value="anthropic">Anthropic Claude (LangChain)</option>
+              <option value="ollama">Ollama Local LLM (LangChain)</option>
+            </select>
+          </label>
+          <label class="span-2">
+            Model Name
+            <input type="text" id="llmModelInput" placeholder="Leave blank for provider default" />
+          </label>
+          <label class="span-2" id="llmApiKeyWrap">
+            API Key <span id="envKeyHint" class="muted-text small"></span>
+            <input type="password" id="llmApiKeyInput" placeholder="Paste key for this session (optional if set in .env)" />
+          </label>
+          <label class="span-2 hidden" id="ollamaUrlWrap">
+            Ollama Base URL
+            <input type="text" id="ollamaUrlInput" value="http://localhost:11434" />
+          </label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="ghost-btn modal-close" data-close="llmModal">Cancel</button>
+        <button id="saveLlmBtn" class="primary-btn">Apply Provider</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Interactive Chart Tooltip + Toast Container -->
+  <div id="chartTooltip" class="chart-tooltip hidden"></div>
+  <div id="toastStack" class="toast-stack"></div>
+
+  <script src="/static/charts.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>

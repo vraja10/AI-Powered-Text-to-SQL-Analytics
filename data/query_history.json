@@ -1,0 +1,75 @@
+[
+  {
+    "id": "833d18a8e6",
+    "timestamp": "2026-12-10T20:54:21",
+    "question": "monthly sales",
+    "sql": "SELECT strftime('%Y-%m', o.order_date) AS month,\n       COUNT(*) AS total_orders,\n       ROUND(SUM(o.total_amount), 2) AS total_revenue,\n       ROUND(AVG(o.total_amount), 2) AS avg_order_value\nFROM orders o\nWHERE o.status NOT IN ('Cancelled', 'Refunded')\nGROUP BY strftime('%Y-%m', o.order_date)\nORDER BY month ASC",
+    "provider": "demo",
+    "model": "smart-schema-mapper-v1",
+    "row_count": 12,
+    "execution_ms": 1.36,
+    "chart": {
+      "type": "area",
+      "x": "month",
+      "y": [
+        "total_revenue"
+      ],
+      "title": "Monthly Revenue Trend"
+    }
+  },
+  {
+    "id": "2357561497",
+    "timestamp": "2026-12-10T20:53:32",
+    "question": "total profit and average salary",
+    "sql": "SELECT p.product_name,\n       p.category,\n       SUM(oi.quantity) AS units_sold,\n       ROUND(SUM(oi.line_total), 2) AS revenue,\n       ROUND(SUM(oi.line_total - (p.cost_price * oi.quantity)), 2) AS gross_profit\nFROM order_items oi\nJOIN products p ON oi.product_id = p.product_id\nJOIN orders o ON oi.order_id = o.order_id\nWHERE o.status NOT IN ('Cancelled', 'Refunded')\nGROUP BY p.product_id, p.product_name, p.category\nORDER BY revenue DESC\nLIMIT 10",
+    "provider": "demo",
+    "model": "smart-schema-mapper-v1",
+    "row_count": 10,
+    "execution_ms": 3.57,
+    "chart": {
+      "type": "bar",
+      "x": "product_name",
+      "y": [
+        "revenue",
+        "gross_profit"
+      ],
+      "title": "Top Products: Revenue vs Gross Profit"
+    }
+  },
+  {
+    "id": "30a904be82",
+    "timestamp": "2026-12-10T20:53:01",
+    "question": "Show monthly revenue trend and order count",
+    "sql": "SELECT strftime('%Y-%m', o.order_date) AS month,\n       COUNT(*) AS total_orders,\n       ROUND(SUM(o.total_amount), 2) AS total_revenue,\n       ROUND(AVG(o.total_amount), 2) AS avg_order_value\nFROM orders o\nWHERE o.status NOT IN ('Cancelled', 'Refunded')\nGROUP BY strftime('%Y-%m', o.order_date)\nORDER BY month ASC",
+    "provider": "demo",
+    "model": "smart-schema-mapper-v1",
+    "row_count": 12,
+    "execution_ms": 2.12,
+    "chart": {
+      "type": "area",
+      "x": "month",
+      "y": [
+        "total_revenue"
+      ],
+      "title": "Monthly Revenue Trend"
+    }
+  },
+  {
+    "id": "306f005c06",
+    "timestamp": "2026-12-10T20:52:45",
+    "question": "Show monthly revenue trend and order count",
+    "sql": "SELECT strftime('%Y-%m', o.order_date) AS month,\n       COUNT(*) AS total_orders,\n       ROUND(SUM(o.total_amount), 2) AS total_revenue,\n       ROUND(AVG(o.total_amount), 2) AS avg_order_value\nFROM orders o\nWHERE o.status NOT IN ('Cancelled', 'Refunded')\nGROUP BY strftime('%Y-%m', o.order_date)\nORDER BY month ASC",
+    "provider": "demo",
+    "model": "smart-schema-mapper-v1",
+    "row_count": 12,
+    "execution_ms": 2.09,
+    "chart": {
+      "type": "area",
+      "x": "month",
+      "y": [
+        "total_revenue"
+      ],
+      "title": "Monthly Revenue Trend"
+    }
+  }
+]
