@@ -1,5 +1,23 @@
 [
   {
+    "id": "39b28d392d",
+    "timestamp": "2026-12-10T21:32:15",
+    "question": "Show monthly revenue trend and order count",
+    "sql": "SELECT strftime('%Y-%m', o.order_date) AS month,\n       COUNT(*) AS total_orders,\n       ROUND(SUM(o.total_amount), 2) AS total_revenue,\n       ROUND(AVG(o.total_amount), 2) AS avg_order_value\nFROM orders o\nWHERE o.status NOT IN ('Cancelled', 'Refunded')\nGROUP BY strftime('%Y-%m', o.order_date)\nORDER BY month ASC",
+    "provider": "demo",
+    "model": "smart-schema-mapper-v1",
+    "row_count": 12,
+    "execution_ms": 6.09,
+    "chart": {
+      "type": "area",
+      "x": "month",
+      "y": [
+        "total_revenue"
+      ],
+      "title": "Monthly Revenue Trend"
+    }
+  },
+  {
     "id": "833d18a8e6",
     "timestamp": "2026-12-10T20:54:21",
     "question": "monthly sales",

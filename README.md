@@ -2,6 +2,10 @@
 
 An AI-powered **English-to-SQL Query Generator** and **Live Interactive Analytics Dashboard** built with **Python, FastAPI, LangChain, MySQL (plus built-in Demo DB), and Vanilla JavaScript**.
 
+## Dashboard Preview
+
+![QueryPulse AI Dashboard](screeshots/dashboard.png)
+
 ## Features
 - **LangChain Multi-Provider SQL Engine**: Supports **OpenAI**, **Google Gemini**, **Anthropic Claude**, **Ollama (Local LLM)**, and a built-in **Demo Smart Engine** (zero API key required).
 - **MySQL + Instant Demo Database**: Connect to any live **MySQL** server from the UI or `.env`, or run immediately against the auto-seeded `data/demo_analytics.db` (matching `mysql_seed.sql`).
